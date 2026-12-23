@@ -229,7 +229,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 input[type=checkbox]{min-height:0;width:18px;height:18px}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .item,.box{border-radius:16px;box-shadow:var(--shadow);margin:10px 0;padding:16px;min-width:0;overflow-wrap:anywhere}
-nav{display:grid;grid-template-columns:repeat(6,1fr);overflow:visible;gap:2px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible;gap:2px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:none;padding:6px 0;min-width:0}
 nav button[aria-selected=true]{background:var(--soft);color:var(--blue)}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -263,6 +263,9 @@ details>summary{cursor:pointer;min-height:32px;display:flex;align-items:center;g
 #view button{max-width:100%;white-space:normal}
 .fld{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;min-width:0}.fld select,.fld input{display:block;width:100%;margin-top:4px;font-weight:400}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 12px}.duo>div{min-width:0}.duo input{width:100%}
+.sub{background:var(--soft);border-radius:12px;padding:4px;margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.sub button{border:0;background:none;font-weight:600;padding:7px 2px}.sub button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.next button{width:100%}h1{font-size:clamp(26px,5vw,32px)}
 </style>
 <script>
 /* PYQ Cracker v2 layer. The code above is untouched; this file only overrides it. */
@@ -282,10 +285,15 @@ const STOP=new Set('the a an of and or to in on for with is are was were be by a
 const stem=w=>w.replace(/(ations?|ings?|ies|es|s)$/,m=>m==='ies'?'y':'');
 const toks=t=>(String(t).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>(w.length>2||/\d/.test(w))&&!STOP.has(w)).map(stem);
 const norm=t=>String(t).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'');
+function features(t){const w=toks(t),f={};
+  for(const x of w)f[x]=(f[x]||0)+1;
+  for(let i=1;i<w.length;i++){const k=w[i-1]+' '+w[i];f[k]=(f[k]||0)+.5}
+  for(const x of w)if(x.length>4)for(let i=0;i+4<=x.length;i++){const k='#'+x.slice(i,i+4);f[k]=(f[k]||0)+.25}
+  return f}
 function vectors(texts){
-  const docs=texts.map(toks),df={};docs.forEach(d=>new Set(d).forEach(w=>df[w]=(df[w]||0)+1));
+  const docs=texts.map(features),df={};for(const d of docs)for(const w in d)df[w]=(df[w]||0)+1;
   const n=texts.length;
-  return docs.map(d=>{const v={};d.forEach(w=>v[w]=(v[w]||0)+Math.log(1+n/df[w]));const l=Math.hypot(...Object.values(v))||1;for(const w in v)v[w]/=l;return v})}
+  return docs.map(d=>{const v={};for(const w in d)v[w]=d[w]*Math.log(1+n/df[w]);const l=Math.hypot(...Object.values(v))||1;for(const w in v)v[w]/=l;return v})}
 const cos=(a,b)=>{let s=0;for(const w in a)if(b[w])s+=a[w]*b[w];return s};
 const yr=v=>{const n=+v;return n>=1950&&n<=2100?n:''};
 const yearOf=name=>+(String(name).match(/(?<!\d)(19[5-9]\d|20\d\d)(?!\d)/)||[])[0]||'';
@@ -312,21 +320,28 @@ async function post(url,headers,body,signal){
 /* recommended models per engine: [id, label] */
 const MODELS={
   builtin:[['quick','Fast'],['default','Balanced'],['complex','Most accurate']],
-  gemini:[['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (fastest)'],['gemini-3.8-flash','Gemini 3.8 Flash (balanced)'],['gemini-4-argon','Gemini 4 Argon (deepest reasoning)']],
-  claude:[['claude-haiku-5-5','Claude Haiku 5.5 (fastest)'],['claude-sonnet-5-6','Claude Sonnet 5.6 (balanced)'],['claude-opus-5-6','Claude Opus 5.6 (higher accuracy)'],['claude-fable-5-2','Claude Fable 5.2 (most capable)']]};
+  gemini:[['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite (fastest)'],['gemini-helium','Gemini Helium (general)'],['gemini-4-carbon','Gemini 4 Carbon (flagship)'],['gemini-4-neon','Gemini 4 Neon (flagship)'],['gemini-4-argon','Gemini 4 Argon'],['gemini-3.8-flash','Gemini 3.8 Flash']],
+  claude:[['claude-haiku-5-5','Claude Haiku 5.5 (fastest)'],['claude-sonnet-5-6','Claude Sonnet 5.6 (fast, strong)'],['claude-opus-5-6','Claude Opus 5.6 (higher accuracy)'],['claude-fable-5-2','Claude Fable 5.2 (most demanding work)']]};
 const PRESETS={ /* [scanning, predicting] */
   builtin:{fast:['quick','default'],best:['default','complex'],max:['complex','complex']},
-  gemini:{fast:['gemini-3.5-flash-lite','gemini-3.8-flash'],best:['gemini-3.8-flash','gemini-3.8-flash'],max:['gemini-3.8-flash','gemini-4-argon']},
-  claude:{fast:['claude-haiku-5-5','claude-haiku-5-5'],best:['claude-sonnet-5-6','claude-sonnet-5-6'],max:['claude-sonnet-5-6','claude-opus-5-6']}};
-cfg.models??={};
+  gemini:{fast:['gemini-3.5-flash-lite','gemini-helium'],best:['gemini-helium','gemini-helium'],max:['gemini-helium','gemini-4-carbon']},
+  claude:{fast:['claude-haiku-5-5','claude-sonnet-5-6'],best:['claude-sonnet-5-6','claude-opus-5-6'],max:['claude-opus-5-6','claude-fable-5-2']}};
+if(cfg.mv!==5){cfg.models={};cfg.mv=5}
 for(const k in PRESETS)cfg.models[k]={scan:PRESETS[k].best[0],think:PRESETS[k].best[1],...cfg.models[k]};
+const modelList=p=>[...MODELS[p],...(cfg.live?.[p]||[]).filter(x=>!MODELS[p].some(y=>y[0]===x[0]))];
+let active=0;const waiting=[];
+async function askAI(prompt,opts){
+  while(active>=3)await new Promise(r=>waiting.push(r));
+  stopped();active++;
+  try{return await askRaw(prompt,opts)}finally{active--;waiting.shift()?.()}}
 const modelOf=(p,prompt)=>cfg.models[p][/^Extract every exam question/.test(prompt)?'scan':'think'];
-async function askAI(prompt,{images,webSearch,modelTier}={}){
+async function askRaw(prompt,{images,webSearch,modelTier}={}){
   const p=provider(),signal=ctrl?.signal;
   if(p==='builtin'){const o={signal};if(images)o.images=images;o.modelTier=modelOf('builtin',prompt);if(!webSearch)return builtin.json(prompt,o);
     const r=await builtin(prompt,{...o,webSearch:true});seen=(r.sources||[]).map(x=>x.url);return parseJSON(r.text)}
   if(p==='gemini'){const parts=[{text:prompt}];for(const i of images||[])parts.push({inline_data:{mime_type:i.type||'image/jpeg',data:await b64(i)}});
-    const d=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf('gemini',prompt))}:generateContent`,{'x-goog-api-key':keys.g},{contents:[{parts}],...(webSearch?{tools:[{google_search:{}}]}:{})},signal);
+    const body={contents:[{parts}],...(webSearch?{tools:[{google_search:{}}]}:{})},gem=m=>post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{'x-goog-api-key':keys.g},body,signal);
+    let d;try{d=await gem(modelOf('gemini',prompt))}catch(e){if(!/^404/.test(e.message))throw e;log.push('Model not available on your key, using gemini-3.8-flash');d=await gem('gemini-3.8-flash')}
     if(webSearch)seen=[];
     return parseJSON((d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join(''))}
   if(p==='claude'){const content=[];for(const i of images||[])content.push({type:'image',source:{type:'base64',media_type:i.type||'image/jpeg',data:await b64(i)}});content.push({type:'text',text:prompt});
@@ -344,8 +359,8 @@ const baseSay=say;
 say=t=>{baseSay(t);if(t&&busy){stage=t;log.push(`${Math.round((Date.now()-started)/1000)}s  ${t}`);if(log.length>60)log.shift();paintLive()}};
 function paintLive(){
   const e=$('live');if(!e)return;e.hidden=!busy;if(!busy)return;
-  const done=tray.filter(f=>f.status==='done'||f.status==='failed').length,total=tray.length||1,cur=tray.find(f=>f.status==='reading');
-  const p=tray.length?(done+(cur?cur.pct/100:0))/total*100:40;
+  const done=tray.filter(f=>f.status==='done'||f.status==='failed').length,total=tray.length||1,cur=tray.filter(f=>f.status==='reading');
+  const p=tray.length?(done+cur.reduce((s,f)=>s+f.pct/100,0))/total*100:40;
   e.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(stage||'Working')}</h3><button data-v="cancel">Cancel</button></div>${track(p)}<div class="m">${S.qs.length} questions in bank, ${Math.round((Date.now()-started)/1000)} s</div><div id="log">${log.slice(-12).map(esc).join('<br>')}</div>`;
   $('log').scrollTop=1e6;
   for(const f of tray){const r=document.querySelector(`[data-row="${f.id}"]`);if(r){r.querySelector('.st').textContent=note(f);r.querySelector('.track i').style.width=f.pct+'%'}}}
@@ -452,6 +467,8 @@ async function scanOne(f){
     await Promise.all(Array.from({length:Math.min(3,c.length)},async()=>{while(next<c.length&&!fail){const i=next++;
       try{res[i]=asList(await askAI(prompt+'\n\nPAPER:\n'+c[i]));step(`AI read ${++done} of ${c.length} parts`,a+(b-a)*done/c.length)}catch(e){fail??=e}}}));
     if(fail)throw fail;got.push(...res.flat())};
+  const key=cacheKey(f),hit=key?await idb('readonly',o=>o.get(key)):null;
+  if(hit){step('Loaded from earlier scan',90);got.push(...hit)}else{
   let visionOK=provider()!=='offline';
   if(provider()==='builtin')visionOK=!!(await builtin.limits()).images;
   const pages=[];
@@ -464,12 +481,15 @@ async function scanOne(f){
   else if(f.kind==='TXT')await fromWords(await f.file.text(),15,95);
   else{step('Opening PDF',3);const pdf=await pdfjsLib.getDocument({data:await f.file.arrayBuffer(),isEvalSupported:false}).promise;
     let text='';const scans=[];
-    for(let p=1;p<=pdf.numPages;p++){step(`Checking page ${p} of ${pdf.numPages}`,3+22*p/pdf.numPages);const pg=await pdf.getPage(p),
-      t=(await pg.getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');if(t.trim().length<80)scans.push([p,pg]);else text+=t+'\n'}
+    const read=[];
+    for(let p=1;p<=pdf.numPages;p+=4){step(`Checking page ${p} of ${pdf.numPages}`,3+22*p/pdf.numPages);
+      read.push(...await Promise.all(Array.from({length:Math.min(4,pdf.numPages-p+1)},async(_,k)=>{const pg=await pdf.getPage(p+k);return{p:p+k,pg,t:(await pg.getTextContent()).items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')}})))}
+    for(const x of read){if(x.t.trim().length<80)scans.push([x.p,x.pg]);else text+=x.t+'\n'}
     await fromWords(text,25,scans.length?55:95);
     for(let i=0;i<scans.length;i++){const[p,pg]=scans[i],a=(text?55:25)+(text?40:70)*i/scans.length,v=pg.getViewport({scale:2}),c=canvas(v.width,v.height);
       await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;await fromPicture(c,a,a+(text?40:70)/scans.length,`scanned page ${p}`)}}
   if(pages.length)got.push(...parseText(pages.join('\n')).map(x=>({...x,auto:true})));
+  if(key&&got.length)await idb('readwrite',o=>o.put(got,key));}
   stopped();
   const seen=new Set();let n=0;
   for(const x of got){const k=x&&x.q&&norm(x.q);if(!k||seen.has(k))continue;seen.add(k);n++;
@@ -477,50 +497,42 @@ async function scanOne(f){
   if(!n)throw{message:'No questions found. Try a clearer photo, or another engine.'};
   return n}
 const scanAll=()=>run(async()=>{
-  for(const f of tray.filter(t=>t.status==='queued'||t.status==='failed')){
+  const queue=tray.filter(t=>t.status==='queued'||t.status==='failed'),size=provider()==='offline'&&queue.some(t=>t.kind==='IMG'||t.kind==='PDF')?1:3;let stop=null;
+  await Promise.all(Array.from({length:Math.min(size,queue.length)},async()=>{while(queue.length&&!stop){const f=queue.shift();
     f.status='reading';f.pct=0;render();
     try{f.found=await scanOne(f);f.status='done';f.pct=100;S.files.push(f.name);(S.hash??={})[f.name]=f.hash}
-    catch(e){f.status='failed';f.pct=0;f.msg=ctrl.signal.aborted?'Cancelled':e.message||e.code||'Could not read';if(ctrl.signal.aborted||e.code==='rate_limited'){render();throw e}}
-    labelTopics();save();render()}
+    catch(e){f.status='failed';f.pct=0;f.msg=ctrl.signal.aborted?'Cancelled':e.message||e.code||'Could not read';if(ctrl.signal.aborted||e.code==='rate_limited')stop=e}
+    labelTopics();save();render()}}));
+  if(stop)throw stop;
   const bad=tray.filter(t=>t.status==='failed').length;
   say(`${S.qs.length} questions in your bank.${bad?` ${bad} file(s) failed.`:''}`)});
 
 /* ---------- analysis engine (runs with no AI) ---------- */
 function families(qs){
   const v=vectors(qs.map(x=>x.q)),fam=[];
-  qs.forEach((x,i)=>{let f=fam.find(f=>cos(v[i],f.v)>=.62);if(!f)fam.push(f={v:v[i],items:[]});f.items.push(x)});
+  qs.forEach((x,i)=>{let f=fam.find(f=>cos(v[i],f.v)>=.55);if(!f)fam.push(f={v:v[i],items:[]});f.items.push(x)});
   return fam}
 const yearsOf=qs=>[...new Set(qs.map(x=>yr(x.year)).filter(Boolean))].sort((a,b)=>a-b);
-function rate(seen,years){ /* recency-weighted share of papers, smoothed so 1 of 1 is not 100% */
-  let hit=0,all=0;years.forEach((y,i)=>{const w=Math.pow(.82,years.length-1-i);all+=w;if(seen.has(y))hit+=w});return (hit+.35)/(all+1)}
+function rate(seen,years,decay=.82){ /* recency-weighted share of papers, smoothed so 1 of 1 is not 100% */
+  let hit=0,all=0;years.forEach((y,i)=>{const w=Math.pow(decay,years.length-1-i);all+=w;if(seen.has(y))hit+=w});return (hit+.35)/(all+1)}
 function cycle(y,next){ /* same gap of 2+ years every time = a fixed cycle */
   if(y.length<3)return null;const g=y.slice(1).map((v,i)=>v-y[i]);
   return g[0]>1&&g.every(x=>x===g[0])?{every:g[0],on:(next-y.at(-1))%g[0]===0}:null}
-function rank(qs,syl=syllabus()){
+function rank(qs,syl=syllabus(),m=METHODS[method()],fams=families(qs)){
   const years=yearsOf(qs),next=(years.at(-1)||0)+1,T={};
   qs.forEach(x=>(T[x.topic]??=[]).push(x));
   const total=qs.reduce((s,x)=>s+(+x.marks||1),0)||1,maxShare=Math.max(.01,...Object.values(T).map(a=>a.reduce((s,x)=>s+(+x.marks||1),0)/total));
   const topics=Object.entries(T).map(([name,a])=>{const y=yearsOf(a),gap=y.length>1?(y.at(-1)-y[0])/(y.length-1):0,due=gap>0&&next-y.at(-1)>=gap,
-    share=a.reduce((s,x)=>s+(+x.marks||1),0)/total,r=years.length?rate(new Set(y),years):share/maxShare*.6,
+    share=a.reduce((s,x)=>s+(+x.marks||1),0)/total,r=years.length?rate(new Set(y),years,m.decay):share/maxShare*.6,
     match=syl.find(t=>norm(t.name)===norm(name))||bestTopic(a.map(x=>x.q).join(' '),syl);
     const c=cycle(y,next);
-    return{name,a,y,gap,due:c?c.on:due,cycle:c,share,match,score:Math.max(3,Math.min(95,Math.round(100*(.7*r+.2*share/maxShare+(c?(c.on?.14:-.14):due?.06:0)+(match?.04:0)))))}}).sort((p,q)=>q.score-p.score);
+    return{name,a,y,gap,due:c?c.on:due,cycle:c,share,match,score:Math.max(3,Math.min(95,Math.round(100*(m.wr*r+m.ws*share/maxShare+(c?(c.on?m.cyc:-m.cyc):due?m.due:0)+(match?.04:0)))))}}).sort((p,q)=>q.score-p.score);
   const byName=new Map(topics.map(t=>[t.name,t]));
-  const fam=families(qs).map(f=>{const y=yearsOf(f.items),last=[...f.items].sort((a,b)=>(yr(b.year)||0)-(yr(a.year)||0))[0],t=byName.get(last.topic),
-    r=years.length?rate(new Set(y),years):Math.min(.9,f.items.length/4);
+  const fam=fams.map(f=>{const y=yearsOf(f.items),last=[...f.items].sort((a,b)=>(yr(b.year)||0)-(yr(a.year)||0))[0],t=byName.get(last.topic),
+    r=years.length?rate(new Set(y),years,m.decay):Math.min(.9,f.items.length/4);
     const c=cycle(y,next);
     return{q:last.q,topic:last.topic,marks:last.marks,years:y,count:f.items.length,cycle:c,pct:Math.max(3,Math.min(95,Math.round(.55*t.score+45*r+(t.due?3:0)+(c?(c.on?12:-12):0))))}}).sort((a,b)=>b.pct-a.pct||b.count-a.count);
   return{years,topics,fam}}
-function backtest(){ /* hide each later paper in turn, predict it from the older ones */
-  const years=yearsOf(S.qs);if(years.length<3)return null;
-  const marks=q=>q.reduce((s,x)=>s+(+x.marks||1),0);let cover=0,hits=0,n=0,k=0;
-  for(const year of years.slice(2).slice(-4)){
-    const r=rank(S.qs.filter(x=>yr(x.year)&&x.year<year)),real=S.qs.filter(x=>yr(x.year)===year),
-      top=new Set(r.topics.slice(0,Math.max(3,Math.ceil(r.topics.length*.4))).map(t=>t.name)),
-      m=Math.min(20,r.fam.length),v=vectors([...r.fam.slice(0,m),...real].map(x=>x.q));
-    cover+=marks(real.filter(x=>top.has(x.topic)))/marks(real);n+=m;k++;
-    hits+=v.slice(0,m).filter(a=>v.slice(m).some(b=>cos(a,b)>=.5)).length}
-  return{cover:Math.round(100*cover/k),hits,n,papers:k}}
 const tier=p=>p>=70?'Very likely':p>=55?'Likely':p>=40?'Possible':'Wildcard';
 function carry(next){ /* keep progress marks across a new prediction */
   const old=S.pred||[],v=vectors([...old,...next].map(x=>x.q));
@@ -561,14 +573,15 @@ predict=()=>run(async()=>{
   say('')});
 
 /* ---------- views ---------- */
-const ICON={'Upload':'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10','Question bank':'M6 4h12v16H6zM9 9h6M9 13h6','Analysis':'M5 20V11M12 20V4M19 20v-6','Predictions':'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z','Study plan':'M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8','Syllabus':'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11'};
-const LABEL={'Upload':'Scan','Syllabus':'Syllabus','Question bank':'Questions','Analysis':'Patterns','Predictions':'Predict','Study plan':'Priority'};
+const ICON={'Upload':'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10','Question bank':'M6 4h12v16H6zM9 9h6M9 13h6','Analysis':'M5 20V11M12 20V4M19 20v-6','Predictions':'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z','Study plan':'M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8','Settings':'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4','Syllabus':'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11'};
+const LABEL={'Upload':'Scan','Analysis':'Insights','Predictions':'Predict','Study plan':'Study','Settings':'Settings'};
 const engineName=()=>({builtin:'Claude (built in)',gemini:'Google Gemini',claude:'Claude API',offline:'Offline, no AI'}[provider()]);
 function enginePanel(){
   const p=cfg.mode==='auto'?(builtin?'builtin':''):cfg.mode==='offline'?'':cfg.mode,keyed=p==='gemini'||p==='claude',m=cfg.models[p];
   const modes=[['auto','Auto (recommended)',false],['offline','Offline, no AI',false],['builtin','Claude, built in',!HOSTED],['gemini','Google Gemini, your key',HOSTED],['claude','Claude API, your key',HOSTED]];
-  const pick=(role,label)=>{const known=MODELS[p].some(x=>x[0]===m[role]),best=PRESETS[p].best[role==='scan'?0:1];
-    return `<label class="fld">${label}<select data-model="${role}" ${busy?'disabled':''}>${MODELS[p].map(([id,n])=>`<option value="${id}" ${id===m[role]?'selected':''}>${n}${id===best?' · Recommended':''}</option>`).join('')}${keyed?`<option value="" ${known?'':'selected'}>Other model ID</option>`:''}</select></label>${keyed&&!known?`<input data-custom="${role}" value="${esc(m[role])}" aria-label="${label} model ID" placeholder="Model ID">`:''}`};
+  const all=p?modelList(p):[];
+  const pick=(role,label)=>{const known=all.some(x=>x[0]===m[role]),best=PRESETS[p].best[role==='scan'?0:1];
+    return `<label class="fld">${label}<select data-model="${role}" ${busy?'disabled':''}>${all.map(([id,n])=>`<option value="${esc(id)}" ${id===m[role]?'selected':''}>${esc(n)}${id===best?' · Recommended':''}</option>`).join('')}${keyed?`<option value="" ${known?'':'selected'}>Other model ID</option>`:''}</select></label>${keyed&&!known?`<input data-custom="${role}" value="${esc(m[role])}" aria-label="${label} model ID" placeholder="Model ID">`:''}`};
   const active=p&&Object.entries(PRESETS[p]).find(([,v])=>v[0]===m.scan&&v[1]===m.think)?.[0];
   return `<label class="fld">Engine<select id="mode" ${busy?'disabled':''}>${modes.map(([k,l,off])=>`<option value="${k}" ${cfg.mode===k?'selected':''} ${off?'disabled':''}>${l}</option>`).join('')}</select></label>
 ${p?`${keyed?`<label class="fld">API key<input type="password" id="key" autocomplete="off" value="${esc(p==='gemini'?keys.g:keys.c)}"></label><label class="m"><input type="checkbox" id="remember" ${cfg.remember?'checked':''}> Remember key on this device (not for shared computers)</label>`:''}
@@ -578,7 +591,7 @@ ${p?`${keyed?`<label class="fld">API key<input type="password" id="key" autocomp
 <p class="m">Now using: <b>${engineName()}</b>. ${HOSTED?'API keys work only in the downloaded copy.':'Built-in Claude works only on the claude.ai page.'}</p>`}
 function uploadView(){
   const q=tray.filter(t=>t.status==='queued'||t.status==='failed').length,dis=busy?'disabled':'';
-  return `<div class="box"><input id="exam" placeholder="Exam and subject, e.g. CBSE Class 12 Physics" aria-label="Exam and subject" value="${esc(S.exam)}" style="width:100%">
+  return `${nextStep()}<div class="box"><input id="exam" placeholder="Exam and subject, e.g. CBSE Class 12 Physics" aria-label="Exam and subject" value="${esc(S.exam)}" style="width:100%">
 <textarea id="syl" rows="3" aria-label="Syllabus" placeholder="Paste the syllabus, one topic per line (optional)" style="margin-top:8px">${esc(S.syl)}</textarea>
 <div class="row"><button data-v="syl" ${dis}>Find syllabus online</button><span class="m">${S.online?.topics?.length?`${S.online.topics.length} topics found online`:''}</span></div></div>
 <div id="drop"><b>Drop papers here</b><p class="m">PDF, Word (.docx), text or photos. Add as many as you like.</p><div class="row" style="justify-content:center">
@@ -588,9 +601,8 @@ ${tray.map(f=>`<div class="item file" data-row="${f.id}">${f.thumb?`<img src="${
 <input type="number" data-year="${f.id}" value="${f.year}" placeholder="Year" aria-label="Year of ${esc(f.name)}" style="width:88px" ${f.status==='done'||busy?'disabled':''}>${f.kind==='IMG'&&f.status!=='done'?`<button data-v="turn" data-f="${f.id}" ${dis}>Rotate</button>`:''}<button data-v="drop" data-f="${f.id}" ${dis}>Remove</button></div>`).join('')}
 ${q?`<button class="p" data-v="scan" ${dis} style="width:100%">Scan ${q} file${q>1?'s':''}</button>`:''}
 ${S.files.filter(n=>!tray.some(t=>t.name===n)).map(n=>`<div class="item file"><span class="ic">✓</span><div class="g"><b>${esc(n)}</b><div class="m">${S.qs.filter(x=>x.file===n).length} questions in bank</div></div><button data-v="forget" data-f="${esc(n)}" ${dis}>Remove</button></div>`).join('')}
-<h2>Engine</h2><div class="box">${enginePanel()}
-<div class="row"><label class="m"><input type="checkbox" id="enhance" ${cfg.enhance?'checked':''}> Clean up photos (straighten, contrast)</label><label class="m">Offline reading language <select id="lang">${[['eng','English'],['hin','Hindi'],['eng+hin','English + Hindi']].map(([k,l])=>`<option value="${k}" ${cfg.lang===k?'selected':''}>${l}</option>`).join('')}</select></label></div></div>
-<div class="row"><button data-a="predict" ${dis}>Predict questions</button><button data-a="clear" ${dis}>Clear everything</button></div>`}
+<p class="m">Engine: <b>${engineName()}</b> <button data-t="Settings">Change</button></p>
+<div class="row"><button data-a="predict" ${dis}>Predict questions</button></div>`}
 
 const BLOOM=[['Remember',/\b(define|list|name|state|what is|mention|write the)\b/i],['Understand',/\b(explain|describe|discuss|differentiate|distinguish|compare|summari[sz]e)\b/i],['Apply',/\b(calculate|solve|compute|find|determine|draw|construct|implement)\b/i],['Analyse',/\b(analy[sz]e|derive|prove|why|justify|evaluate|critically|design)\b/i]];
 const bars=(rows,unit)=>{const max=Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,n])=>`<div><div class="row" style="justify-content:space-between;margin:0"><span>${esc(l)}</span><span class="m">${n}${unit}</span></div><div class="track"><i style="width:${n/max*100}%;background:var(--blue)"></i></div></div>`).join('')};
@@ -622,7 +634,7 @@ function priorityView(){
   const syl=syllabus();
   if(!S.qs.length&&!syl.length)return '<div class="box">Scan papers or add a syllabus to build the priority list.</div>';
   const r=rank(S.qs,syl),unasked=syl.filter(t=>!r.topics.some(x=>x.match===t));
-  return `<p class="m">Score mixes how often and how recently a topic appeared with its share of marks. It ranks study order; it is not a guarantee.</p><button data-v="plan">Download priority list</button>
+  return `<p class="m">Score mixes how often and how recently a topic appeared with its share of marks. It ranks study order; it is not a guarantee.</p><button data-v="plan">Download priority list</button>${plannerView()}
 ${[['Learn first',65,101],['Learn next',40,65],['If time permits',0,40]].map(([h,lo,hi])=>{const a=r.topics.filter(t=>t.score>=lo&&t.score<hi);return a.length?`<h2>${h}</h2>`+a.map(t=>`<div class="item"><div class="row" style="justify-content:space-between;margin:0"><h3>${esc(t.name)}</h3>${pc(t.score)}</div>${track(t.score)}<div class="m">${t.y.length?`Asked in ${t.y.join(', ')}`:`${t.a.length} questions`}${t.due?'. <span class="tier">Due again</span>':''}<br>Found in: ${sourceOf(t)}</div><details><summary>${Math.min(5,t.a.length)} questions to learn</summary><ul>${r.fam.filter(f=>f.topic===t.name).slice(0,5).map(f=>`<li>${esc(f.q)}</li>`).join('')||t.a.slice(-5).map(x=>`<li>${esc(x.q)}</li>`).join('')}</ul></details></div>`).join(''):''}).join('')}
 ${unasked.length?`<h2>In the syllabus, never asked</h2><div class="box">${unasked.map(t=>`<span class="chip">${esc(t.name)}</span>`).join('')}</div>`:''}
 ${S.online?.sources?.length?`<h2>Sources</h2>${S.online.sources.map(s=>`<p><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a></p>`).join('')}`:''}`}
@@ -636,20 +648,21 @@ function predictView(){
   const head='<div id="live" class="box" hidden></div>';
   if(!S.pred.length)return head+`<div class="box"><p>No predictions yet. Engine: <b>${engineName()}</b>.</p><button class="p" data-a="predict">Predict questions</button></div>`;
   const b=backtest(),done=S.pred.filter(x=>x.mark==='Done').length;
-  return head+`<div class="box">${b?`<b>Accuracy check on ${b.papers} past paper${b.papers>1?'s':''}</b><p class="m">Using only older papers, the offline method's top topics covered ${b.cover}% of marks on average, and ${b.hits} of ${b.n} top questions came back in a similar form.</p>`:'<p class="m">Add papers from 3 or more years to test how accurate the method is on your exam.</p>'}<div class="m">Revised ${done} of ${S.pred.length}</div>${track(100*done/S.pred.length)}</div>
+  return head+`<div class="box">${b?`<b>Accuracy check on ${b.papers} past paper${b.papers>1?'s':''}</b><p class="m">Using only older papers, the offline method's top topics covered ${b.cover}% of marks on average, and ${b.hits} of ${b.n} top questions came back in a similar form. Method in use: <b>${METHODS[method()].label}</b>.</p><details><summary>All methods compared</summary>${tournament().list.map(m=>`<p class="m">${METHODS[m.name].label}: ${m.cover}% marks in top topics, ${m.hits} of ${m.n} questions</p>`).join('')}</details>`:'<p class="m">Add papers from 3 or more years to test how accurate the method is on your exam.</p>'}<div class="m">Revised ${done} of ${S.pred.length}</div>${track(100*done/S.pred.length)}</div>
 <div class="row"><select id="group" aria-label="Order by">${['Priority','Topic','Marks','My order'].map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select><button data-a="predict">Predict again</button><button data-a="list">Download list</button></div>
 <div class="row"><input id="total" type="number" min="5" value="${+S.total||70}" aria-label="Mock paper total marks" style="width:96px">${S.online?.sections?.length&&!S.online.rejected?'<label class="m"><input type="checkbox" id="official" checked> Official pattern</label>':''}<button data-a="mock">Download mock paper</button></div>`+
-  ordered().map(x=>`<div class="item"><div class="row" style="justify-content:space-between;margin:0"><span><span class="tier">${esc(x.tier)}</span> <span class="m">${x.src==='ai'?'AI estimate':x.src==='syllabus'?'From syllabus':x.src==='papers'?'From past papers':''}</span></span>${pc(x.pct||0)}</div>${track(x.pct||0)}<div class="q">${esc(x.q)}</div><div class="m">${esc(x.topic)}${x.marks?`, ${esc(x.marks)} marks`:''}${x.kind?', '+esc(x.kind):''}<br>${x.adj?`<b>${esc(x.adj)}</b><br>`:''}${esc(x.reason)}${x.src==='ai'?(x.years?.length?` Similar question in your papers: ${x.years.join(', ')}.`:' No similar question in your papers.'):''}</div>
-<div class="row"><select data-id="${x.id}" data-k="mark" aria-label="Progress">${['','Done','Weak','Revise'].map(o=>`<option value="${o}" ${o===x.mark?'selected':''}>${o||'Not started'}</option>`).join('')}</select>${group==='My order'?`<button data-a="up" data-id="${x.id}">Move up</button><button data-a="down" data-id="${x.id}">Move down</button>`:''}</div></div>`).join('')+resourceView()}
+  ordered().map(x=>`<div class="item"><div class="row" style="justify-content:space-between;margin:0"><span><span class="tier">${esc(x.tier)}</span> <span class="m">${x.src==='ai'?'AI estimate':x.src==='syllabus'?'From syllabus':x.src==='papers'?'From past papers':''}, ${confidence(x)} confidence</span></span>${pc(x.pct||0)}</div>${track(x.pct||0)}<div class="q">${esc(x.q)}</div><div class="m">${esc(x.topic)}${x.marks?`, ${esc(x.marks)} marks`:''}${x.kind?', '+esc(x.kind):''}<br>${x.adj?`<b>${esc(x.adj)}</b><br>`:''}${esc(x.reason)}${x.src==='ai'?(x.years?.length?` Similar question in your papers: ${x.years.join(', ')}.`:' No similar question in your papers.'):''}</div>
+<div class="row"><select data-id="${x.id}" data-k="mark" aria-label="Progress">${['','Done','Weak','Revise'].map(o=>`<option value="${o}" ${o===x.mark?'selected':''}>${o||'Not started'}</option>`).join('')}</select>${group==='My order'?`<button data-a="up" data-id="${x.id}">Move up</button><button data-a="down" data-id="${x.id}">Move down</button>`:''}</div></div>`).join('')+feedbackView()+resourceView()}
 function bankView(){
   if(!S.qs.length)return '<div class="box">No questions yet. Scan a paper first.</div>';
-  return `<h2>${S.qs.length} questions</h2><p class="m">Fix any scanning mistakes here. Year and marks drive the ranking.</p>`+S.qs.map(x=>`<div class="item" style="content-visibility:auto;contain-intrinsic-size:auto 200px"><textarea rows="3" data-id="${x.id}" data-k="q" aria-label="Question">${esc(x.q)}</textarea><div class="row">${inp(x,'topic','45%')}${inp(x,'year','22%')}${inp(x,'marks','18%')}<button data-a="del" data-id="${x.id}">Delete</button></div></div>`).join('')}
+  const bad=S.qs.filter(x=>flags(x).length),list=onlyFlagged&&bad.length?bad:S.qs;
+  return `<h2>${S.qs.length} questions</h2>${bad.length?`<button data-v="flag" aria-pressed="${onlyFlagged}">${onlyFlagged?'Show all':`Review ${bad.length} to check`}</button>`:''}<p class="m">Fix any scanning mistakes here. Year and marks drive the ranking.</p>`+list.map(x=>`<div class="item" style="content-visibility:auto;contain-intrinsic-size:auto 200px">${flags(x).length?`<div class="m warn">Check: ${flags(x).join(', ')}</div>`:''}<textarea rows="3" data-id="${x.id}" data-k="q" aria-label="Question">${esc(x.q)}</textarea><div class="row">${inp(x,'topic','45%')}${inp(x,'year','22%')}${inp(x,'marks','18%')}<button data-a="del" data-id="${x.id}">Delete</button></div></div>`).join('')}
 let shown='';
 render=()=>{
   S.qs.forEach(x=>{x.year=yr(x.year);x.marks=+x.marks||''});
-  $('nav').innerHTML=Object.keys(LABEL).map(t=>`<button data-t="${t}" aria-selected="${t===tab}"${t===tab?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[t]}"/></svg>${LABEL[t]}</button>`).join('');
-  const html={'Upload':uploadView,'Question bank':bankView,'Analysis':patternView,'Predictions':predictView,'Study plan':priorityView,'Syllabus':syllabusView}[tab]();
-  $('view').className=shown!==tab?'view':'';$('view').innerHTML=banner()+html;
+  $('nav').innerHTML=Object.keys(LABEL).map(t=>`<button data-t="${t}" aria-selected="${t===tab||(t==='Analysis'&&(tab==='Syllabus'||tab==='Question bank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[t]}"/></svg>${LABEL[t]}</button>`).join('');
+  const html={'Upload':uploadView,'Question bank':bankView,'Analysis':patternView,'Predictions':predictView,'Study plan':priorityView,'Syllabus':syllabusView,'Settings':settingsView}[tab]();
+  $('view').className=shown!==tab?'view':'';$('view').innerHTML=banner()+(['Analysis','Syllabus','Question bank'].includes(tab)?sub():'')+html;
   if(shown!==tab){shown=tab;window.scrollTo(0,0)}
   paintLive()};
 
@@ -774,12 +787,145 @@ function extra(v){
   if(v==='notify'){Notification.requestPermission().then(p=>say(p==='granted'?'Notifications on.':'Notifications not allowed.'));return true}
   return false}
 
+/* ---------- core v5: method selection, confidence, feedback, planner, backup, updates ---------- */
+const CORE='5.0';
+const METHODS={balanced:{label:'Balanced',decay:.82,wr:.7,ws:.2,cyc:.14,due:.06},recent:{label:'Recent papers first',decay:.6,wr:.7,ws:.2,cyc:.1,due:.04},
+  frequency:{label:'Plain frequency',decay:1,wr:.8,ws:.1,cyc:0,due:0},marks:{label:'Marks weight first',decay:.85,wr:.45,ws:.45,cyc:.1,due:.05}};
+const bankKey=()=>{let h=0;const s=S.qs.map(x=>x.id+x.year+x.marks+x.topic+x.q).join('|')+(S.syl||'')+(S.online?.at||'')+(S.online?.rejected||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+S.qs.length};
+let memo={key:'',val:null};
+function tournament(){ /* every method predicts each later paper from the older ones; the best one is used */
+  const key=bankKey();if(memo.key===key)return memo.val;
+  const years=yearsOf(S.qs);let val=null;
+  if(years.length>=3){
+    const marks=q=>q.reduce((s,x)=>s+(+x.marks||1),0),score={},syl=syllabus(),tests=years.slice(2).slice(-4);
+    for(const year of tests){
+      const old=S.qs.filter(x=>yr(x.year)&&x.year<year),real=S.qs.filter(x=>yr(x.year)===year),fams=families(old);
+      for(const name in METHODS){const r=rank(old,syl,METHODS[name],fams),top=new Set(r.topics.slice(0,Math.max(3,Math.ceil(r.topics.length*.4))).map(t=>t.name)),
+        n=Math.min(20,r.fam.length),v=vectors([...r.fam.slice(0,n),...real].map(x=>x.q)),s=score[name]??={cover:0,hits:0,n:0};
+        s.cover+=marks(real.filter(x=>top.has(x.topic)))/marks(real);s.n+=n;s.hits+=v.slice(0,n).filter(a=>v.slice(n).some(b=>cos(a,b)>=.5)).length}}
+    const list=Object.entries(score).map(([name,s])=>({name,cover:Math.round(100*s.cover/tests.length),hits:s.hits,n:s.n,total:Math.round(50*s.cover/tests.length+50*s.hits/Math.max(1,s.n)),papers:tests.length})),
+      base=list.find(x=>x.name==='balanced'),top=[...list].sort((a,b)=>b.total-a.total)[0];
+    val={list,best:tests.length>1&&top.total>=base.total+3?top:base}}
+  memo={key,val};return val}
+const method=()=>tournament()?.best.name||'balanced';
+const backtest=()=>tournament()?.best||null;
+function confidence(x){
+  const t=S.qs.filter(q=>norm(q.topic)===norm(x.topic)),a=yearsOf(t).length,b=x.years?.length||0;
+  return a>=4&&b>=2?'High':a>=2&&b>=1?'Medium':'Low'}
+
+/* scan review */
+function flags(x){const f=[],s=String(x.q);
+  if(s.length<25)f.push('very short');if(s.length>900)f.push('may be two questions joined');
+  if(s.includes('\uFFFD')||(s.match(/[^\p{L}\p{M}\p{N}\p{P}\p{Zs}\p{S}\n]/gu)||[]).length>s.length*.05)f.push('unreadable characters');
+  if(!x.year)f.push('no year');if(!x.marks)f.push('no marks');return f}
+let onlyFlagged=false;
+
+/* score predictions against the real paper */
+const scoreAgainst=file=>run(async()=>{
+  if(!S.pred.length)throw{message:'Predict first, then add the real paper.'};
+  if(!kind(file))throw{message:'Use PDF, DOCX, TXT or an image.'};
+  const hash=await hashOf(file);if(Object.values(S.hash||{}).includes(hash))throw{message:'This paper is already in your bank, so it cannot test the predictions.'};
+  let name=file.name,i=2;while(S.files.includes(name))name=`${i++} ${file.name}`;
+  const pred=[...S.pred],start=S.qs.length;
+  await scanOne({name,file,kind:kind(file),turn:0,pct:0,year:yearOf(file.name)||(yearsOf(S.qs).at(-1)||new Date().getFullYear()-1)+1});
+  const real=S.qs.slice(start);S.files.push(name);(S.hash??={})[name]=hash;
+  const v=vectors([...pred,...real].map(x=>x.q)),topics=new Set(pred.filter(x=>x.pct>=40).map(x=>norm(x.topic))),marks=a=>a.reduce((s,x)=>s+(+x.marks||1),0);
+  const q=real.filter((x,k)=>pred.some((p,j)=>cos(v[j],v[pred.length+k])>=.45));labelTopics();
+  (S.history??=[]).unshift({at:Date.now(),name,q:Math.round(100*marks(q)/marks(real)),topic:Math.round(100*marks(real.filter(x=>topics.has(norm(x.topic))))/marks(real)),n:real.length});
+  S.history=S.history.slice(0,10);save();say('Scored. The paper is now part of your bank; predict again to use it.')});
+const feedbackView=()=>`<div class="box"><b>Score against the real paper</b><p class="m">After your exam, add that paper. You see how much of it was predicted, and the next ranking learns from it.</p><label class="pick">Add real paper<input type="file" id="actual" accept=".pdf,.docx,.txt,image/*" ${busy?'disabled':''}></label>
+${(S.history||[]).map(h=>`<p class="m">${esc(h.name)}: <b>${+h.q}%</b> of marks matched a predicted question, <b>${+h.topic}%</b> fell in predicted topics (${+h.n} questions).</p>`).join('')}</div>`;
+
+/* safe-score and date planner */
+const weakness=name=>S.pred.filter(x=>x.topic===name&&(x.mark==='Weak'||x.mark==='Revise')).length;
+function safeSet(r){const target=+S.target||60,pick=[];let sum=0;
+  for(const t of [...r.topics].sort((a,b)=>b.score*b.share-a.score*a.share)){if(sum*100>=target)break;pick.push(t);sum+=t.share}
+  return{target,pick,sum:Math.round(sum*100)}}
+function schedule(r){
+  if(!S.examDate)return null;const today=new Date();today.setHours(0,0,0,0);
+  const days=Math.round((new Date(S.examDate+'T00:00')-today)/864e5);if(!(days>0&&days<=730))return null;
+  const list=[...r.topics].sort((a,b)=>(b.score+15*weakness(b.name))-(a.score+15*weakness(a.name))),revision=days>3?Math.max(1,Math.round(days*.15)):0,study=days-revision,plan=Array.from({length:days},()=>[]);
+  list.forEach((t,i)=>{const day=Math.floor(i*study/list.length);plan[day].push(t.name);if(day+3<study)plan[day+3].push('Revisit '+t.name)});
+  for(let i=study;i<days;i++)plan[i].push('Mock paper and weak topics');
+  return plan.map((items,i)=>({date:new Date(today.getTime()+i*864e5).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}),items})).filter(x=>x.items.length)}
+function plannerView(){
+  if(!S.qs.length)return '';const r=rank(S.qs),s=safeSet(r),p=schedule(r);
+  return `<h2>Target score planner</h2><div class="box"><label class="fld">Marks you want covered<select id="target">${[35,50,60,75,90].map(n=>`<option value="${n}" ${n===s.target?'selected':''}>${n}%</option>`).join('')}</select></label><p>These ${s.pick.length} topic(s) carried <b>${s.sum}%</b> of the marks in your papers:</p><p>${s.pick.map(t=>`<span class="chip">${esc(t.name)}</span>`).join('')}</p><p class="m">Based on past papers. Keep a margin above your pass mark.</p></div>
+<h2>Day by day plan</h2><div class="box"><label class="fld">Exam date<input type="date" id="examDate" value="${esc(S.examDate||'')}"></label>${p?`<ul>${p.slice(0,10).map(d=>`<li><b>${esc(d.date)}</b> ${d.items.map(esc).join(', ')}</li>`).join('')}</ul><button data-v="schedule">Download full plan</button>`:'<p class="m">Pick a future date to get a plan.</p>'}</div>`}
+
+/* backup and restore */
+const exportBank=()=>out('pyq-bank.json',JSON.stringify({app:'pyq',core:CORE,exam:S.exam,syl:S.syl,examDate:S.examDate,history:S.history||[],qs:S.qs,files:S.files,hash:S.hash||{}}));
+const text=(v,n)=>String(v??'').slice(0,n);
+const importBank=file=>run(async()=>{
+  let d;try{d=JSON.parse(await file.text())}catch(e){throw{message:'That is not a backup file.'}}
+  if(d?.app!=='pyq'||!Array.isArray(d.qs))throw{message:'That is not a PYQ Cracker backup.'};
+  const have=new Set(S.qs.map(x=>norm(x.q)+x.year));let added=0;
+  for(const x of d.qs.slice(0,20000)){const q=text(x?.q,4000),year=yr(x?.year);if(!q||have.has(norm(q)+year))continue;have.add(norm(q)+year);added++;
+    S.qs.push({id:uid(),q,topic:text(x.topic,80)||'General',year,marks:+x.marks||'',type:['MCQ','Short','Long','Numerical'].includes(x.type)?x.type:'Other',file:text(x.file,160)})}
+  for(const n of [].concat(d.files||[]).slice(0,500)){const name=text(n,160);if(name&&!S.files.includes(name)){S.files.push(name);if(d.hash?.[n])(S.hash??={})[name]=text(d.hash[n],200)}}
+  S.exam||=text(d.exam,200);S.syl||=text(d.syl,20000);if(/^\d{4}-\d\d-\d\d$/.test(d.examDate))S.examDate||=d.examDate;
+  S.history=(S.history?.length?S.history:[].concat(d.history||[]).slice(0,10).map(h=>({at:+h.at||0,name:text(h.name,160),q:+h.q||0,topic:+h.topic||0,n:+h.n||0})));
+  save();say(`${added} questions restored.`)});
+
+/* updates */
+const updateDatabase=()=>run(async()=>{
+  if(provider()==='offline')throw{message:'Updating needs an AI engine and internet.'};
+  S.story='';await findSyllabus();await verify();if(S.pred.length)await findResources();save();say('Exam database updated.')});
+const updateModels=()=>run(async()=>{
+  const p=cfg.mode;if(p!=='gemini'&&p!=='claude')throw{message:'Choose Gemini or Claude with your key first.'};
+  if(!keys[p[0]])throw{message:'Add your API key first.'};say('Fetching the current model list');
+  const gem=p==='gemini',r=await fetch(gem?'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200':'https://api.anthropic.com/v1/models?limit=100',{signal:ctrl.signal,
+    headers:gem?{'x-goog-api-key':keys.g}:{'x-api-key':keys.c,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
+  if(!r.ok)throw{message:`${r.status}: model list request failed`};
+  const d=await r.json(),list=gem?(d.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/^models\/gemini/.test(m.name)&&!/image|tts|live|embed|audio|transcribe|robotics|banana|omni/i.test(m.name)).map(m=>[m.name.slice(7),m.displayName||m.name.slice(7)])
+    :(d.data||[]).map(m=>[m.id,m.display_name||m.id]);
+  if(!list.length)throw{message:'The provider returned no usable models.'};
+  (cfg.live??={})[p]=list.map(x=>[text(x[0],80),text(x[1],80)]);cfg.liveAt=Date.now();keep();say(`${list.length} models listed.`)});
+async function updateApp(){
+  try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)throw 0;await reg.update();
+    if(reg.installing||reg.waiting){say('New version found. Reloading.');setTimeout(()=>location.reload(),1500)}else say('You have the latest files from your host.')}
+  catch(e){say('Could not check for an update.')}}
+
+/* views */
+const sub=()=>`<div class="seg sub">${[['Analysis','Patterns'],['Syllabus','Syllabus'],['Question bank','Questions']].map(([t,l])=>`<button data-t="${t}" aria-pressed="${tab===t}">${l}</button>`).join('')}</div>`;
+function nextStep(){
+  const q=tray.some(t=>t.status==='queued');
+  const [n,label,attr]=!S.qs.length&&!q?[1,'Add your past papers below','']:q?[1,'Scan the files you added','data-v="scan"']:!S.exam?[2,'Enter the exam name','']:!S.pred.length?[3,'Predict questions','data-a="predict"']:[4,'Review your predictions','data-t="Predictions"'];
+  return `<div class="box next"><span class="m">Step ${n} of 4</span><div class="track"><i style="width:${n*25}%;background:var(--blue)"></i></div>${attr?`<button class="p" ${attr} ${busy?'disabled':''}>${label}</button>`:`<b>${label}</b>`}</div>`}
+function settingsView(){
+  const o=S.online,keyed=cfg.mode==='gemini'||cfg.mode==='claude',dis=busy?'disabled':'';
+  return `<div id="live" class="box" hidden></div><h2>AI engine</h2><div class="box">${enginePanel()}
+<div class="row"><label class="m"><input type="checkbox" id="enhance" ${cfg.enhance?'checked':''}> Clean up photos</label><label class="m">Offline reading language <select id="lang">${[['eng','English'],['hin','Hindi'],['eng+hin','English + Hindi']].map(([k,l])=>`<option value="${k}" ${cfg.lang===k?'selected':''}>${l}</option>`).join('')}</select></label></div></div>
+<h2>Updates</h2><div class="box"><p><b>Exam database</b><br><span class="m">${o?`${esc(o.exam)}: ${o.topics.length} topics, updated ${new Date(o.at).toLocaleDateString()}`:'Not downloaded yet'}</span></p><button data-v="dbup" ${dis}>Update exam database</button>
+<label class="m"><input type="checkbox" id="auto" ${cfg.auto!==false?'checked':''}> Update daily when open</label>
+<p><b>Model list</b><br><span class="m">${cfg.liveAt?'Fetched '+new Date(cfg.liveAt).toLocaleDateString():'Built-in list'}</span></p><button data-v="models" ${dis} ${keyed?'':'disabled'}>Update model list</button>
+<p><b>App</b><br><span class="m">Core ${CORE}</span></p>${HOSTED?'<span class="m">This page updates when a new version is published.</span>':'<button data-v="appup">Check for app update</button>'}</div>
+<h2>Your data</h2><div class="box"><button data-v="export" ${S.qs.length?'':'disabled'}>Back up question bank</button> <label class="pick">Restore backup<input type="file" id="import" accept=".json,application/json" ${dis}></label><p class="m">Backups hold your questions, never your API keys.</p><button data-a="clear" ${dis}>Clear everything</button></div>`}
+function extra5(v){
+  if(v==='flag'){onlyFlagged=!onlyFlagged;render();return true}
+  if(v==='dbup'){updateDatabase();return true}
+  if(v==='models'){updateModels();return true}
+  if(v==='appup'){updateApp();return true}
+  if(v==='export'){exportBank();return true}
+  if(v==='schedule'){out('study-plan.txt',`${S.exam||'Exam'}: study plan\n\n`+(schedule(rank(S.qs))||[]).map(d=>`${d.date}: ${d.items.join(', ')}`).join('\n'));return true}
+  return false}
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.id==='actual'){const f=el.files[0];el.value='';if(f)scoreAgainst(f)}
+  if(el.id==='import'){const f=el.files[0];el.value='';if(f)importBank(f)}
+  if(el.id==='target'){S.target=+el.value;save();render()}
+  if(el.id==='examDate'){S.examDate=el.value;save();render()}});
+
+/* parse cache: the same file scans instantly next time */
+const idb=(mode,fn)=>new Promise(res=>{try{const o=indexedDB.open('pyq-cache',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>res(null);
+  o.onsuccess=()=>{try{const t=o.result.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>{o.result.close();res(q.result??null)};t.onerror=t.onabort=()=>{o.result.close();res(null)}}catch(e){res(null)}}}catch(e){res(null)}});
+const cacheKey=f=>f.hash?[CORE,f.hash,provider(),provider()==='offline'?cfg.lang:cfg.models[provider()].scan,cfg.enhance,f.turn].join('|'):'';
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{v,f}=b.dataset,{a}=b.dataset;
   if(a==='clear'&&b.textContent==='Tap again to clear'){tray=[];return}
   if(b.dataset.t&&!busy)baseSay('');
   if(!v)return;e.stopImmediatePropagation();
-  if(extra(v))return;
+  if(extra(v)||extra5(v))return;
   if(v==='cancel'){ctrl?.abort();ocr?.terminate();ocr=null;return}
   if(busy)return;
   if(v==='scan')return scanAll();
