@@ -1,5 +1,5 @@
 // Offline cache for a self-hosted copy. The app opens with no network after one online visit.
-const C='pyq-v5';
+const C='pyq-v7';
 const LIBS=['pdf.js/3.11.174/pdf.min.js','pdf.js/3.11.174/pdf.worker.min.js','mammoth/1.6.0/mammoth.browser.min.js'].map(p=>'https://cdnjs.cloudflare.com/ajax/libs/'+p);
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon.png',...LIBS])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
